@@ -7,7 +7,7 @@ async function analyzeNeural(img,file){
   $('#loadingText').textContent='Сурет Django серверіне жіберіліп, Detectra моделімен талдануда…';
   const form=new FormData();form.append('image',file);
   const response=await fetch('/api/detectra',{method:'POST',body:form});
-  const result=await response.json();if(!response.ok)throw new Error(result.error||'Detectra талдауы орындалмады');
+  const text=await response.text();let result;try{result=JSON.parse(text)}catch{throw new Error(`Render сервері жарамды JSON қайтармады (HTTP ${response.status}). Бетті жаңартып, қайта көріңіз.`)}if(!response.ok)throw new Error(result.error||'Detectra талдауы орындалмады');
   return result;
 }
 $('#engineMode').onchange=()=>{$('#engineHint').textContent=$('#engineMode').value==='neural'?'Сурет Django серверіне жіберіліп, Detectra серверде орындалады. Базаға тек нәтиже сақталады.':'Бастапқы нұсқадағы пиксель, түс және текстура эвристикалары қолданылады.'};

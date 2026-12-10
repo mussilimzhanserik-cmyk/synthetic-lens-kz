@@ -1,5 +1,7 @@
 import json
 import os
+import gc
+import logging
 import urllib.request
 from functools import lru_cache
 from pathlib import Path
@@ -14,6 +16,8 @@ from django.shortcuts import render
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 from .models import Analysis, ActivityLog
+
+logger = logging.getLogger(__name__)
 
 def home(request):
     return render(request, "index.html")
@@ -94,8 +98,13 @@ def detectra(request):
         mean = np.array([.485, .456, .406], dtype=np.float32)
         std = np.array([.229, .224, .225], dtype=np.float32)
         tensor = ((crop - mean) / std).transpose(2, 0, 1)[None, ...].astype(np.float32)
+        del image, resized, crop, mean, std
+        gc.collect()
         session = _detectra_session()
-        logit = float(session.run(None, {session.get_inputs()[0].name: tensor})[0].reshape(-1)[0])
+        output = session.run(None, {session.get_inputs()[0].name: tensor})
+        logit = float(output[0].reshape(-1)[0])
+        del output, tensor
+        gc.collect()
         probability = 1 / (1 + np.exp(-np.clip(logit, -80, 80)))
         score = round(float(probability) * 100)
         verdict = "ai" if probability >= .65 else "real" if probability <= .35 else "uncertain"
@@ -108,6 +117,9 @@ def detectra(request):
         })
     except (UnidentifiedImageError, OSError, ValueError):
         return JsonResponse({"error": "Суретті оқу мүмкін болмады"}, status=400)
+    except Exception:
+        logger.exception("Detectra inference failed")
+        return JsonResponse({"error": "Серверде модельді іске қосу қатесі. Біраздан соң қайталап көріңіз."}, status=503)
 
 @lru_cache(maxsize=1)
 def _detectra_session():
@@ -117,7 +129,14 @@ def _detectra_session():
         temporary = model_path.with_suffix(".download")
         urllib.request.urlretrieve(url, temporary)
         temporary.replace(model_path)
-    return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    options.inter_op_num_threads = 1
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+    options.enable_cpu_mem_arena = False
+    options.enable_mem_pattern = False
+    return ort.InferenceSession(str(model_path), sess_options=options, providers=["CPUExecutionProvider"])
 
 @require_GET
 def system(request):
