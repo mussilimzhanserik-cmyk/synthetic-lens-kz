@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="AI арқылы жасалған синтетикалық суреттерді анықтауға арналған зерттеу веб-қосымшасы">
+  <title>Synthetic Lens — AI сурет детекторы</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav"><a class="brand" href="#top"><span class="mark">S</span><span>Synthetic Lens<small>AI IMAGE DETECTOR</small></span></a><nav><a href="#detector">Детектор</a><a href="#method">Әдіс</a><a href="#history">Тарих</a></nav></header>
+  <main id="top">
+    <section class="hero">
+      <div><p class="eyebrow">ДИПЛОМДЫҚ ЗЕРТТЕУ • 2026</p><h1>Суреттің шынайылығын <em>бір сәтте</em> тексеріңіз</h1><p class="lead">Суреттегі цифрлық белгілерді талдап, оның генеративті модель арқылы жасалу ықтималдығын бағалайтын веб-қосымша.</p><a class="primary" href="#detector">Суретті тексеру <span>↗</span></a><p class="author">Мүсілім Жансерік Мұратбекұлы<br><span>«Генеративті модельдер арқылы жасалған синтетикалық суреттерді анықтау әдістерін зерттеу»</span></p></div>
+      <div class="hero-art" aria-hidden="true"><div class="orb"></div><div class="scan"></div><span class="tag tag1">PIXEL ANALYSIS</span><span class="tag tag2">METADATA</span><span class="tag tag3">FREQUENCY</span></div>
+    </section>
+
+    <section id="detector" class="detector section">
+      <div class="section-head"><p class="eyebrow">ТАЛДАУ ҚҰРАЛЫ</p><h2>Суретті жүктеңіз</h2><p>JPG, PNG немесе WEBP • ең көбі 10 МБ</p></div>
+      <div class="workspace">
+        <div id="dropzone" class="dropzone" tabindex="0"><input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden><div class="upload-icon">＋</div><h3>Суретті осы жерге апарыңыз</h3><p>немесе компьютерден таңдаңыз</p><button id="pick" class="secondary">Файлды таңдау</button></div>
+        <div id="previewPanel" class="preview hidden"><img id="preview" alt="Таңдалған сурет"><div class="fileline"><div><strong id="fileName"></strong><span id="fileMeta"></span></div><button id="remove" aria-label="Суретті өшіру">×</button></div><button id="analyze" class="primary full">Талдауды бастау <span>→</span></button></div>
+        <div id="loading" class="loading hidden"><div class="radar"></div><h3>Цифрлық белгілер талдануда</h3><p id="loadingText">Пиксель құрылымы тексерілуде…</p></div>
+        <div id="result" class="result hidden"><div class="result-top"><div><p class="eyebrow">ТАЛДАУ НӘТИЖЕСІ</p><h3 id="verdict"></h3><p id="resultText"></p></div><div class="gauge"><span id="score">0%</span><small>AI ықтималдығы</small></div></div><div class="meter"><i id="meterFill"></i></div><div id="signals" class="signals"></div><div class="notice">Бұл нәтиже зерттеу прототипінің ықтималдық бағасы. Маңызды шешімдер үшін қосымша сараптама қажет.</div><button id="again" class="secondary">Басқа суретті тексеру</button></div>
+      </div>
+    </section>
+
+    <section id="method" class="method section"><div class="section-head left"><p class="eyebrow">ЗЕРТТЕУ ӘДІСІ</p><h2>Талдау қалай жұмыс істейді?</h2></div><div class="cards"><article><b>01</b><div class="icon">◫</div><h3>Метадеректер</h3><p>Файл форматы, өлшемі, атауы және камераға тән жанама белгілер қарастырылады.</p></article><article><b>02</b><div class="icon">⌁</div><h3>Пиксель статистикасы</h3><p>Түс таралуы, көрші пиксельдер айырмасы және шамадан тыс тегістік өлшенеді.</p></article><article><b>03</b><div class="icon">◎</div><h3>Жиілік белгілері</h3><p>Қырлар, қайталанатын текстуралар мен генерацияға тән цифрлық артефактілер бағаланады.</p></article><article><b>04</b><div class="icon">◇</div><h3>Жалпы қорытынды</h3><p>Барлық сигнал біріктіріліп, AI ықтималдығы мен сенімділік көрсеткіші есептеледі.</p></article></div></section>
+
+    <section id="history" class="history section"><div class="section-head left"><p class="eyebrow">ДЕРЕКТЕР ҚОРЫ</p><h2>Соңғы талдаулар</h2></div><div class="stats"><div><strong id="total">0</strong><span>Барлық тексеру</span></div><div><strong id="aiCount">0</strong><span>AI ықтимал</span></div><div><strong id="realCount">0</strong><span>Нақты фото</span></div></div><div class="table-wrap"><table><thead><tr><th>Файл</th><th>Нәтиже</th><th>AI ықтималдығы</th><th>Өлшемі</th><th>Уақыты</th></tr></thead><tbody id="historyBody"></tbody></table><p id="empty" class="empty">Әзірге талдау жасалмады.</p></div></section>
+  </main>
+  <footer><div class="brand"><span class="mark">S</span><span>Synthetic Lens</span></div><p>Дипломдық зерттеу жобасы • Мүсілім Жансерік Мұратбекұлы • 2026</p></footer>
+  <canvas id="canvas" hidden></canvas><script src="app.js"></script>
+</body></html>
