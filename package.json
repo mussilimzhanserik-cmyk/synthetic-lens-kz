@@ -1,0 +1,9 @@
+{
+  "name": "synthetic-image-detector",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Генеративті модельдер арқылы жасалған синтетикалық суреттерді анықтау веб-қосымшасы",
+  "engines": { "node": ">=22.5" },
+  "scripts": { "start": "node server.js", "test": "node --test" },
+  "dependencies": { "pg": "^8.13.1" }
+}
