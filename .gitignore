@@ -5,3 +5,7 @@ node_modules/
 data/*.sqlite
 data/*.sqlite-*
 backup-current-version/
+backup-node-detectra/
+__pycache__/
+*.py[cod]
+staticfiles/

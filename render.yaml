@@ -1,14 +1,16 @@
 services:
   - type: web
     name: synthetic-lens-kz
-    runtime: node
+    runtime: python
     plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input
+    startCommand: python manage.py migrate && gunicorn synthetic_lens.wsgi:application
     healthCheckPath: /api/stats
     envVars:
-      - key: NODE_VERSION
-        value: 24.0.0
+      - key: PYTHON_VERSION
+        value: 3.13.4
+      - key: SECRET_KEY
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_REGION
