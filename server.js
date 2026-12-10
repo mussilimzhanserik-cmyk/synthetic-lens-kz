@@ -27,6 +27,7 @@ const schema = `
     height INTEGER NOT NULL,
     file_size INTEGER NOT NULL,
     signals TEXT NOT NULL,
+    method TEXT NOT NULL DEFAULT 'heuristic',
     created_at TEXT NOT NULL DEFAULT ${postgresUrl ? "to_char(now(), 'YYYY-MM-DD HH24:MI:SS')" : "(datetime('now', 'localtime'))"}
   );
   CREATE TABLE IF NOT EXISTS activity_logs (
@@ -38,7 +39,16 @@ const schema = `
     created_at TEXT NOT NULL DEFAULT ${postgresUrl ? "to_char(now(), 'YYYY-MM-DD HH24:MI:SS')" : "(datetime('now', 'localtime'))"}
   );
 `;
-const ready = postgresUrl ? pool.query(schema) : Promise.resolve(sqlite.exec(schema));
+const ready = (async () => {
+  if (postgresUrl) {
+    await pool.query(schema);
+    await pool.query("ALTER TABLE analyses ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT 'heuristic'");
+  } else {
+    sqlite.exec(schema);
+    const columns = sqlite.prepare('PRAGMA table_info(analyses)').all();
+    if (!columns.some(column => column.name === 'method')) sqlite.exec("ALTER TABLE analyses ADD COLUMN method TEXT NOT NULL DEFAULT 'heuristic'");
+  }
+})();
 const all = async (sql, params=[]) => postgresUrl ? (await pool.query(sql,params)).rows : sqlite.prepare(sql).all(...params);
 const one = async (sql, params=[]) => postgresUrl ? (await pool.query(sql,params)).rows[0] : sqlite.prepare(sql).get(...params);
 const run = async (sql, params=[]) => postgresUrl ? (await pool.query(sql,params)).rows[0] : sqlite.prepare(sql).run(...params);
@@ -73,8 +83,9 @@ const server = http.createServer(async (req, res) => {
       const x = await body(req);
       const validVerdict = ['ai','real','uncertain'].includes(x.verdict);
       if (!x.filename || !validVerdict || !Number.isInteger(x.aiProbability) || x.aiProbability < 0 || x.aiProbability > 100) return json(res, 400, {error:'Қате дерек жіберілді'});
-      const values=[String(x.filename).slice(0,200),x.verdict,x.aiProbability,Math.max(0,Math.min(100,Number(x.confidence)||0)),Number(x.width)||0,Number(x.height)||0,Number(x.fileSize)||0,JSON.stringify(Array.isArray(x.signals)?x.signals:[])];
-      const result=await run(`INSERT INTO analyses(filename,verdict,ai_probability,confidence,width,height,file_size,signals) VALUES(${marks(8)})${postgresUrl?' RETURNING id':''}`,values);
+      const method=['neural','heuristic'].includes(x.method)?x.method:'heuristic';
+      const values=[String(x.filename).slice(0,200),x.verdict,x.aiProbability,Math.max(0,Math.min(100,Number(x.confidence)||0)),Number(x.width)||0,Number(x.height)||0,Number(x.fileSize)||0,JSON.stringify(Array.isArray(x.signals)?x.signals:[]),method];
+      const result=await run(`INSERT INTO analyses(filename,verdict,ai_probability,confidence,width,height,file_size,signals,method) VALUES(${marks(9)})${postgresUrl?' RETURNING id':''}`,values);
       const id=Number(postgresUrl?result.id:result.lastInsertRowid);await logAction(req,'image_analyzed',{analysis_id:id,filename:values[0],verdict:x.verdict,ai_probability:x.aiProbability});
       return json(res, 201, {id});
     } catch { return json(res, 400, {error:'Сұраныс өңделмеді'}); }
