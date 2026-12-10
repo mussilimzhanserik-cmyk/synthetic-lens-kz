@@ -1,4 +1,11 @@
 import json
+import os
+import urllib.request
+from functools import lru_cache
+from pathlib import Path
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, UnidentifiedImageError
 from django.conf import settings
 from django.db import connection
 from django.db.models import Count, Q
@@ -69,6 +76,48 @@ def analyses_api(request):
     if request.method == "POST":
         return analyses_create(request)
     return JsonResponse({"error": "Әдіс қолдау таппайды"}, status=405)
+
+@csrf_exempt
+@require_POST
+def detectra(request):
+    """Run the ONNX detector on the Django server; never store the uploaded image."""
+    upload = request.FILES.get("image")
+    if not upload or upload.size > 10 * 1024 * 1024:
+        return JsonResponse({"error": "Сурет жоқ немесе көлемі 10 МБ-тан асады"}, status=400)
+    try:
+        image = Image.open(upload).convert("RGB")
+        width, height = image.size
+        scale = 440 / min(width, height)
+        resized = image.resize((round(width * scale), round(height * scale)), Image.Resampling.BILINEAR)
+        left, top = (resized.width - 384) // 2, (resized.height - 384) // 2
+        crop = np.asarray(resized.crop((left, top, left + 384, top + 384)), dtype=np.float32) / 255.0
+        mean = np.array([.485, .456, .406], dtype=np.float32)
+        std = np.array([.229, .224, .225], dtype=np.float32)
+        tensor = ((crop - mean) / std).transpose(2, 0, 1)[None, ...].astype(np.float32)
+        session = _detectra_session()
+        logit = float(session.run(None, {session.get_inputs()[0].name: tensor})[0].reshape(-1)[0])
+        probability = 1 / (1 + np.exp(-np.clip(logit, -80, 80)))
+        score = round(float(probability) * 100)
+        verdict = "ai" if probability >= .65 else "real" if probability <= .35 else "uncertain"
+        return JsonResponse({
+            "filename": upload.name[:200], "verdict": verdict, "aiProbability": score,
+            "confidence": round(max(float(probability), 1 - float(probability)) * 100),
+            "signals": [{"name": "Detectra нейрондық моделі (Django сервері)", "value": f"AI ықтималдығы {score}%", "raw": score}],
+            "width": width, "height": height, "fileSize": upload.size,
+            "method": "neural", "modelName": "Detectra v3 / ONNX (Django сервері)",
+        })
+    except (UnidentifiedImageError, OSError, ValueError):
+        return JsonResponse({"error": "Суретті оқу мүмкін болмады"}, status=400)
+
+@lru_cache(maxsize=1)
+def _detectra_session():
+    model_path = settings.DATA_DIR / "detectra-v1.onnx"
+    if not model_path.exists():
+        url = "https://huggingface.co/TensorFold/detectra-v1/resolve/main/model.onnx"
+        temporary = model_path.with_suffix(".download")
+        urllib.request.urlretrieve(url, temporary)
+        temporary.replace(model_path)
+    return ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
 
 @require_GET
 def system(request):

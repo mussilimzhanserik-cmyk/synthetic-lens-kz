@@ -3,3 +3,6 @@ dj-database-url==2.3.0
 psycopg[binary]==3.2.6
 gunicorn==23.0.0
 whitenoise==6.9.0
+numpy==2.2.6
+Pillow==11.2.1
+onnxruntime==1.22.0
